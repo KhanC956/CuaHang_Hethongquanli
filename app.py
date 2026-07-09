@@ -70,6 +70,25 @@ def category_label(value):
     return CATEGORY_LABELS.get(key, key)
 
 
+def get_current_user_id(conn):
+    user_id = session.get('user_id')
+    username = session.get('username')
+    user = None
+
+    if user_id:
+        user = conn.execute('SELECT id, username FROM users WHERE id = ?', (user_id,)).fetchone()
+
+    if username and (not user or user['username'] != username):
+        user = conn.execute('SELECT id, username FROM users WHERE username = ?', (username,)).fetchone()
+
+    if user:
+        session['user_id'] = user['id']
+        session['username'] = user['username']
+        return user['id']
+
+    return None
+
+
 def apply_order_status_change(conn, order, new_status):
     if not order or new_status not in ORDER_STATUSES:
         return False
@@ -91,7 +110,7 @@ def apply_order_status_change(conn, order, new_status):
         )
 
     conn.execute(
-        'UPDATE orders SET status = ?, reputation_delta = ? WHERE id = ?',
+        'UPDATE orders SET status = ?, reputation_delta = ?, cancel_requested = 0 WHERE id = ?',
         (new_status, new_delta, order['id'])
     )
     return True
@@ -158,9 +177,42 @@ HTML_BASE = '''
         .category-nav { background-color: #343a40; padding: 0.75rem 2.5rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
         .category-nav a { color: white; text-decoration: none; font-weight: bold; font-size: 0.9375rem; padding: 0.3rem 0.6rem; border-radius: 4px; transition: background 0.2s; }
         .category-nav a:hover { background-color: #007bff; }
+        .site-notice-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .site-notice-box { width: min(560px, 100%); background: #fff; border-radius: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); padding: 1.5rem; text-align: center; border-top: 5px solid #ffc107; }
+        .site-notice-box h2 { margin: 0 0 0.75rem 0; color: #dc3545; font-size: 1.25rem; line-height: 1.4; }
+        .site-notice-box button { background: #007bff; color: #fff; border: none; border-radius: 4px; padding: 0.65rem 1.25rem; font-weight: bold; cursor: pointer; }
+        .site-notice-box button:hover { background: #0056b3; }
     </style>
 </head>
 <body>
+    {% if request.path == '/' %}
+    <div class="site-notice-overlay" id="siteNotice" style="display: none;">
+        <div class="site-notice-box" role="dialog" aria-modal="true" aria-labelledby="siteNoticeTitle">
+            <h2 id="siteNoticeTitle">web được xây dựng để làm bài tập của sinh viên. Không mang tính chất thương mại!!!</h2>
+            <button type="button" id="closeSiteNotice">Đóng trong 1h</button>
+        </div>
+    </div>
+    <script>
+        (function () {
+            const notice = document.getElementById('siteNotice');
+            const closeButton = document.getElementById('closeSiteNotice');
+            const storageKey = 'siteNoticeClosedUntil';
+            const oneHour = 60 * 60 * 1000;
+            const closedUntil = Number(localStorage.getItem(storageKey) || 0);
+
+            if (notice && Date.now() > closedUntil) {
+                notice.style.display = 'flex';
+            }
+
+            if (notice && closeButton) {
+                closeButton.addEventListener('click', function () {
+                    localStorage.setItem(storageKey, String(Date.now() + oneHour));
+                    notice.style.display = 'none';
+                });
+            }
+        })();
+    </script>
+    {% endif %}
     <header>
         <a href="/" class="logo">ShopOnline</a>
         <div class="search-bar">
@@ -429,6 +481,7 @@ def init_db():
                 customer_info TEXT NOT NULL,
                 total_price REAL NOT NULL,
                 status TEXT DEFAULT 'Đang xử lý',
+                cancel_requested INTEGER DEFAULT 0,
                 reputation_delta INTEGER DEFAULT 0,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(user_id) REFERENCES users(id)
@@ -436,6 +489,10 @@ def init_db():
         ''')
     try:
         cursor.execute("ALTER TABLE orders ADD COLUMN reputation_delta INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
+    try:
+        cursor.execute("ALTER TABLE orders ADD COLUMN cancel_requested INTEGER DEFAULT 0")
     except sqlite3.OperationalError:
         pass
 
@@ -460,7 +517,7 @@ def init_db():
     try:
         cursor.execute("ALTER TABLE products ADD COLUMN category TEXT DEFAULT 'khac'")
     except sqlite3.OperationalError:
-        pass  # Nếu cột đã tồn tại rồi thì bỏ qua, không báo lỗi
+        pass  
     try:
         cursor.execute("ALTER TABLE products ADD COLUMN is_sale INTEGER DEFAULT 0")
     except sqlite3.OperationalError:
@@ -933,12 +990,19 @@ def get_admin_html():
             <div class="admin-card" style="border-left: 5px solid #007bff;">
                 <h3>🚚 Đơn Hàng Đang Xử Lý & Giao Hàng</h3>
                 <table class="admin-table">
-                    <thead><tr><th>Mã Đơn</th><th>Khách Hàng</th><th>Trạng Thái</th></tr></thead>
+                    <thead><tr><th>Mã Đơn</th><th>Khách Hàng</th><th>Yêu cầu</th><th>Trạng Thái</th></tr></thead>
                     <tbody>
                         {% for o in active_orders %}
                         <tr>
                             <td><strong>{{ o['order_code'] }}</strong></td>
                             <td style="font-size:13px;">{{ o['customer_info'].split('|')[0] }}<br><b style="color:#dc3545;">{{ "{:,.0f}".format(o['total_price']) }}đ</b></td>
+                            <td>
+                                {% if o['cancel_requested'] %}
+                                <span style="background:#f8d7da; color:#721c24; padding:5px 10px; border-radius:20px; font-weight:bold; font-size:12px;">Khách yêu cầu hủy</span>
+                                {% else %}
+                                <span style="color:#999; font-size:12px;">Không có</span>
+                                {% endif %}
+                            </td>
                             <td style="width: 200px;">
                                 <form action="/admin/update_order/{{ o['id'] }}" method="POST">
                                     <select name="status" onchange="this.form.submit()" style="padding: 4px; font-weight: bold; width:100%;">
@@ -951,7 +1015,7 @@ def get_admin_html():
                             </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="3" style="text-align:center;">Không có đơn hàng.</td></tr>
+                        <tr><td colspan="4" style="text-align:center;">Không có đơn hàng.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -1557,7 +1621,6 @@ def add_address():
 
 @app.route('/place_order', methods=['POST'])
 def place_order():
-    user_id = session['user_id']
     address_id = request.form.get('address_id')
     total_price = request.form.get('total_price')
 
@@ -1566,8 +1629,18 @@ def place_order():
         return redirect(url_for('view_cart'))
 
     conn = get_db_connection()
+    user_id = get_current_user_id(conn)
+    if not user_id:
+        conn.close()
+        flash('Vui lòng đăng nhập lại để đặt hàng!')
+        return redirect(url_for('login'))
+
     # 1. Lấy thông tin địa chỉ ghép thành 1 chuỗi để lưu vào ticket đơn hàng
-    addr = conn.execute('SELECT * FROM addresses WHERE id = ?', (address_id,)).fetchone()
+    addr = conn.execute('SELECT * FROM addresses WHERE id = ? AND user_id = ?', (address_id, user_id)).fetchone()
+    if not addr:
+        conn.close()
+        flash('Địa chỉ giao hàng không hợp lệ!')
+        return redirect(url_for('view_cart'))
     customer_info = f"{addr['receiver_name']} | {addr['phone']} | {addr['street']}, {addr['district']}, {addr['province']}"
 
     # 2. Tạo mã đơn hàng ngẫu nhiên     
@@ -1586,7 +1659,7 @@ def place_order():
 
     log_behavior(user_id, 'place_order', order_code)
     flash(f'🎉 Đặt hàng thành công! Mã đơn của bạn là: {order_code}')
-    return redirect(url_for('index'))
+    return redirect(url_for('my_orders'))
 
 
 @app.route('/my_orders')
@@ -1594,8 +1667,13 @@ def my_orders():
     if 'user_id' not in session:
         return redirect(url_for('login'))
 
-    user_id = session['user_id']
     conn = get_db_connection()
+    user_id = get_current_user_id(conn)
+    if not user_id:
+        conn.close()
+        flash('Vui lòng đăng nhập lại để xem đơn hàng!')
+        return redirect(url_for('login'))
+
     orders = conn.execute('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC', (user_id,)).fetchall()
     conn.close()
 
@@ -1627,11 +1705,16 @@ def my_orders():
                             {% else %} background:#f8d7da; color:#721c24; {% endif %}">
                             {{ o['status'] }}
                         </span>
+                        {% if o['cancel_requested'] and o['status'] not in ['Đã hoàn thành', 'Đã hủy'] %}
+                        <div style="margin-top: 6px; color:#dc3545; font-size:12px; font-weight:bold;">Đã gửi yêu cầu hủy</div>
+                        {% endif %}
                     </td>
                     <td style="padding: 12px; border: 1px solid #ddd;">
-                        {% if o['status'] == 'Đang xử lý' %}
-                        <form action="/cancel_order/{{ o['id'] }}" method="POST" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
-                            <button type="submit" style="background:#dc3545; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">❌ Hủy đơn</button>
+                        {% if o['cancel_requested'] and o['status'] not in ['Đã hoàn thành', 'Đã hủy'] %}
+                        <span style="color:#dc3545; font-size:13px; font-weight:bold;">Chờ admin xử lý</span>
+                        {% elif o['status'] in ['Đang xử lý', 'Đang giao'] %}
+                        <form action="/cancel_order/{{ o['id'] }}" method="POST" onsubmit="return confirm('Bạn muốn gửi yêu cầu hủy đơn này đến admin?');">
+                            <button type="submit" style="background:#dc3545; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer;">Gửi yêu cầu hủy</button>
                         </form>
                         {% else %}
                         <span style="color: #999; font-size: 13px;">Không thể hủy</span>
@@ -1646,7 +1729,8 @@ def my_orders():
     </div>
     {% endblock %}
     '''
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', order_content))
+    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', order_content),
+                                  orders=orders, request=request)
 
 
 @app.route('/cancel_order/<int:order_id>', methods=['POST'])
@@ -1654,12 +1738,21 @@ def cancel_order(order_id):
     if 'user_id' not in session: return redirect(url_for('login'))
 
     conn = get_db_connection()
-    # Chỉ cho phép hủy nếu đơn hàng là của user đó và đang ở trạng thái 'Đang xử lý'
-    conn.execute("UPDATE orders SET status = 'Đã hủy' WHERE id = ? AND user_id = ? AND status = 'Đang xử lý'",
-                 (order_id, session['user_id']))
+    result = conn.execute("""
+        UPDATE orders
+        SET cancel_requested = 1
+        WHERE id = ?
+          AND user_id = ?
+          AND status IN ('Đang xử lý', 'Đang giao')
+          AND COALESCE(cancel_requested, 0) = 0
+    """, (order_id, session['user_id']))
     conn.commit()
     conn.close()
-    flash('Đã hủy đơn hàng thành công!')
+
+    if result.rowcount:
+        flash('Đã gửi yêu cầu hủy đơn đến admin!')
+    else:
+        flash('Không thể gửi yêu cầu hủy cho đơn hàng này!')
     return redirect(url_for('my_orders'))
 
 
