@@ -117,78 +117,192 @@ def apply_order_status_change(conn, order, new_status):
 
 
 HTML_BASE = '''
-<style>
-
-    .category-nav { background-color: #343a40; padding: 10px 40px; display: flex; gap: 20px; justify-content: center; }
-    .category-nav a { color: white; text-decoration: none; font-weight: bold; font-size: 15px; padding: 5px 10px; border-radius: 4px; }
-    .category-nav a:hover { background-color: #007bff; }
-</style>
-
-<div class="category-nav">
-    <a href="/category/san-pham-moi">Sản phẩm mới</a>
-    <a href="/category/sale">Sale</a>
-    <a href="/category/dien-thoai">Điện thoại</a>
-    <a href="/category/may-tinh">Máy tính</a>
-    <a href="/category/tai-nghe">Tai nghe</a>
-</div>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cửa Hàng Trực Tuyến</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-
         html { font-size: 16px; } 
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f5f5f5; color: #333; line-height: 1.6; }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            margin: 0; padding: 0; background-color: #f9fafb; color: #111827; line-height: 1.5; 
+        }
 
-
-        header { background-color: #fff; padding: 1rem 2.5rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); flex-wrap: wrap; gap: 1rem; }
-        .logo { font-size: 1.5rem; font-weight: bold; color: #007bff; text-decoration: none; }
-
-        .nav-links a { margin-left: 1.25rem; text-decoration: none; color: #333; font-weight: 500; font-size: 1rem; transition: color 0.2s; }
-        .nav-links a:hover { color: #007bff; }
-
-        .search-bar { display: flex; flex-grow: 1; max-width: 400px; }
-        .search-bar input { width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #ccc; border-right: none; outline: none; font-size: 1rem; border-radius: 4px 0 0 4px; }
-        .search-bar button { padding: 0.5rem 1rem; background: #007bff; color: white; border: none; cursor: pointer; font-size: 1rem; border-radius: 0 4px 4px 0; }
-
+        /* Modern minimalist header */
+        header.main-header {
+            background-color: #ffffff;
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            gap: 2rem;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 2.5rem;
+        }
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #111827;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+            flex-shrink: 0;
+        }
+        .main-nav {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .nav-item {
+            position: relative;
+        }
+        .nav-link {
+            text-decoration: none;
+            color: #4b5563;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.5rem 0;
+            transition: color 0.15s ease;
+            display: block;
+        }
+        .nav-link:hover {
+            color: #111827;
+        }
+        /* Dropdown Menu */
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #ffffff;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+            border-radius: 6px;
+            min-width: 180px;
+            padding: 0.4rem 0;
+            border: 1px solid #e5e7eb;
+            margin-top: 0;
+            z-index: 1001;
+        }
+        .dropdown-menu a {
+            display: block;
+            padding: 0.5rem 1rem;
+            color: #4b5563;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+        .dropdown-menu a:hover {
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+        .nav-item:hover .dropdown-menu {
+            display: block;
+        }
+        /* Search bar */
+        .search-bar {
+            flex-grow: 1;
+            max-width: 400px;
+            display: flex;
+        }
+        .search-bar input {
+            width: 100%;
+            padding: 0.45rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-right: none;
+            outline: none;
+            font-size: 0.875rem;
+            border-radius: 6px 0 0 6px;
+            font-family: inherit;
+        }
+        .search-bar input:focus {
+            border-color: #9ca3af;
+        }
+        .search-bar button {
+            padding: 0.45rem 1rem;
+            background: #111827;
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            font-size: 0.875rem;
+            border-radius: 0 6px 6px 0;
+            transition: background-color 0.15s ease;
+        }
+        .search-bar button:hover {
+            background: #374151;
+        }
+        /* User links */
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            flex-shrink: 0;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #4b5563;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: color 0.15s ease;
+        }
+        .nav-links a:hover {
+            color: #111827;
+        }
+        .user-greeting {
+            font-size: 0.85rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        .register-btn {
+            background-color: #111827;
+            color: #ffffff !important;
+            padding: 0.45rem 0.9rem;
+            border-radius: 6px;
+            transition: background-color 0.15s ease !important;
+            font-size: 0.85rem !important;
+        }
+        .register-btn:hover {
+            background-color: #374151;
+        }
+        .admin-link {
+            color: #ef4444 !important;
+        }
 
         .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.25rem; }
 
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.625rem, 1fr)); gap: 1.5rem; }
+        .product-card { background: #ffffff; padding: 1.25rem; border: 1px solid #e5e7eb; border-radius: 8px; display: flex; flex-direction: column; position: relative; transition: border-color 0.15s ease;}
+        .product-card:hover { border-color: #9ca3af; }
+        .product-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; }
+        .product-card h3 { font-size: 0.95rem; font-weight: 600; color: #111827; margin: 0.75rem 0; flex-grow: 1; line-height: 1.4; }
+        .product-price { font-size: 1rem; margin-bottom: 1rem; }
 
-        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.625rem, 1fr)); gap: 1.25rem; }
-        .product-card { background: #fff; padding: 1.25rem; text-align: center; transition: transform 0.2s, box-shadow 0.2s; border-radius: 8px; display: flex; flex-direction: column; }
-        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .btn-add { background: #111827; color: #ffffff; border: none; padding: 0.55rem; width: 100%; cursor: pointer; font-size: 0.85rem; border-radius: 6px; transition: background-color 0.15s ease; font-weight: 600; font-family: inherit;}
+        .btn-add:hover { background: #374151; }
 
+        .alert { padding: 0.75rem; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; margin-bottom: 1.25rem; text-align: center; border-radius: 6px; font-size: 0.9rem;}
 
-        .product-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 4px; }
-
-
-        .product-card h3 { font-size: clamp(1rem, 2vw, 1.125rem); margin: 0.75rem 0; flex-grow: 1; }
-        .product-price { color: #dc3545; font-size: 1.125rem; font-weight: bold; margin-bottom: 1rem; }
-
-        .btn-add { background: #007bff; color: white; border: none; padding: 0.625rem; width: 100%; cursor: pointer; font-size: 0.875rem; border-radius: 4px; transition: background 0.2s; font-weight: bold;}
-        .btn-add:hover { background: #0056b3; }
-
-        .alert { padding: 0.75rem; background: #d4edda; color: #155724; margin-bottom: 1.25rem; text-align: center; border-radius: 4px; font-size: 1rem;}
-
-
-        .category-nav { background-color: #343a40; padding: 0.75rem 2.5rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-        .category-nav a { color: white; text-decoration: none; font-weight: bold; font-size: 0.9375rem; padding: 0.3rem 0.6rem; border-radius: 4px; transition: background 0.2s; }
-        .category-nav a:hover { background-color: #007bff; }
-        .site-notice-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-        .site-notice-box { width: min(560px, 100%); background: #fff; border-radius: 8px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); padding: 1.5rem; text-align: center; border-top: 5px solid #ffc107; }
-        .site-notice-box h2 { margin: 0 0 0.75rem 0; color: #dc3545; font-size: 1.25rem; line-height: 1.4; }
-        .site-notice-box button { background: #007bff; color: #fff; border: none; border-radius: 4px; padding: 0.65rem 1.25rem; font-weight: bold; cursor: pointer; }
-        .site-notice-box button:hover { background: #0056b3; }
+        .site-notice-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .site-notice-box { width: min(500px, 100%); background: #ffffff; border-radius: 8px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); padding: 1.5rem; text-align: center; border-top: 4px solid #111827; }
+        .site-notice-box h2 { margin: 0 0 0.75rem 0; color: #111827; font-size: 1.15rem; line-height: 1.4; }
+        .site-notice-box button { background: #111827; color: #ffffff; border: none; border-radius: 6px; padding: 0.55rem 1.25rem; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 0.85rem;}
+        .site-notice-box button:hover { background: #374151; }
     </style>
 </head>
 <body>
     {% if request.path == '/' %}
     <div class="site-notice-overlay" id="siteNotice" style="display: none;">
         <div class="site-notice-box" role="dialog" aria-modal="true" aria-labelledby="siteNoticeTitle">
-            <h2 id="siteNoticeTitle">web được xây dựng để làm bài tập của sinh viên. Không mang tính chất thương mại!!!</h2>
+            <h2 id="siteNoticeTitle">Web được xây dựng để làm bài tập của sinh viên. Không mang tính chất thương mại!!!</h2>
             <button type="button" id="closeSiteNotice">Đóng trong 1h</button>
         </div>
     </div>
@@ -213,29 +327,67 @@ HTML_BASE = '''
         })();
     </script>
     {% endif %}
-    <header>
-        <a href="/" class="logo">ShopOnline</a>
+    
+    <header class="main-header">
+        <div class="header-left">
+            <a href="/" class="logo">ShopOnline</a>
+            <nav class="main-nav">
+                <div class="nav-item dropdown">
+                    <a href="/products?category=dien-thoai" class="nav-link">Điện thoại ▾</a>
+                    <div class="dropdown-menu">
+                        <a href="/products?category=dien-thoai">Tất cả điện thoại</a>
+                        <a href="/products?category=dien-thoai&filter=new">Sản phẩm mới</a>
+                        <a href="/products?category=dien-thoai&filter=sale">Đang Sale</a>
+                    </div>
+                </div>
+                <div class="nav-item dropdown">
+                    <a href="/products?category=may-tinh" class="nav-link">Máy tính ▾</a>
+                    <div class="dropdown-menu">
+                        <a href="/products?category=may-tinh">Tất cả máy tính</a>
+                        <a href="/products?category=may-tinh&filter=new">Sản phẩm mới</a>
+                        <a href="/products?category=may-tinh&filter=sale">Đang Sale</a>
+                    </div>
+                </div>
+                <div class="nav-item dropdown">
+                    <a href="/products?category=tai-nghe" class="nav-link">Tai nghe ▾</a>
+                    <div class="dropdown-menu">
+                        <a href="/products?category=tai-nghe">Tất cả tai nghe</a>
+                        <a href="/products?category=tai-nghe&filter=new">Sản phẩm mới</a>
+                        <a href="/products?category=tai-nghe&filter=sale">Đang Sale</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+        
         <div class="search-bar">
-            <form action="/" method="GET" style="display:flex;">
+            <form action="/products" method="GET" style="display:flex; width: 100%;">
                 <input type="text" name="q" placeholder="Tìm kiếm sản phẩm..." value="{{ request.args.get('q', '') }}">
+                {% if request.args.get('category') %}
+                    <input type="hidden" name="category" value="{{ request.args.get('category') }}">
+                {% endif %}
+                {% if request.args.get('filter') %}
+                    <input type="hidden" name="filter" value="{{ request.args.get('filter') }}">
+                {% endif %}
                 <button type="submit">🔍</button>
             </form>
         </div>
+        
         <div class="nav-links">
             {% if session.get('user_id') %}
-                <span>Xin chào, {{ session.get('username') }}</span>
+                <span class="user-greeting">Hi, {{ session.get('username') }}</span>
                 {% if session.get('role') == 'admin' %}
-                    <a href="/admin" style="color: #dc3545; font-weight: bold;">⚙️ Admin System</a>
+                    <a href="/admin" class="admin-link">⚙️ Admin</a>
                 {% endif %}
                 <a href="/cart">🛒 Giỏ hàng</a>
                 <a href="/my_orders">📦 Đơn của tôi</a>
                 <a href="/logout">Đăng xuất</a>
             {% else %}
                 <a href="/login">Đăng nhập</a>
-                <a href="/register" style="margin-left: 15px; color: #28a745; font-weight: bold;">Đăng ký</a>
+                <a href="/register" class="register-btn">Đăng ký</a>
             {% endif %}
         </div>
     </header>
+
     <div class="container">
         {% with messages = get_flashed_messages() %}
           {% if messages %}
@@ -250,6 +402,127 @@ HTML_BASE = '''
 </body>
 </html>
 '''
+
+
+ADMIN_HTML_BASE = '''
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản trị hệ thống - ShopOnline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html { font-size: 16px; } 
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            margin: 0; padding: 0; background-color: #f9fafb; color: #111827; line-height: 1.5; 
+        }
+
+        /* Modern minimalist header matching storefront */
+        header.admin-header {
+            background-color: #ffffff;
+            padding: 0.85rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .admin-logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .admin-logo {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #111827;
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+        .admin-badge {
+            background-color: #f3f4f6;
+            color: #4b5563;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .admin-nav {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .admin-nav a {
+            text-decoration: none;
+            color: #4b5563;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: color 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .admin-nav a:hover {
+            color: #111827;
+        }
+        .admin-nav a.active {
+            color: #111827;
+            font-weight: 600;
+        }
+        .store-link {
+            color: #4f46e5 !important; /* Indigo */
+            margin-left: 1.5rem;
+        }
+        .store-link:hover {
+            color: #4338ca !important;
+        }
+        .logout-link {
+            color: #ef4444 !important; /* Red */
+        }
+        .logout-link:hover {
+            color: #dc2626 !important;
+        }
+        
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.25rem; }
+        .alert { padding: 0.75rem; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; margin-bottom: 1.25rem; text-align: center; border-radius: 6px; font-size: 0.9rem;}
+    </style>
+</head>
+<body>
+    <header class="admin-header">
+        <div class="admin-logo-container">
+            <a href="/admin" class="admin-logo">ShopOnline</a>
+            <span class="admin-badge">Admin Portal</span>
+        </div>
+        <nav class="admin-nav">
+            <a href="/admin" class="{% if request.path == '/admin' %}active{% endif %}">📊 Tổng quan</a>
+            <a href="/admin/add_product" class="{% if request.path == '/admin/add_product' %}active{% endif %}">➕ Thêm sản phẩm</a>
+            <a href="/admin/add_banner" class="{% if request.path == '/admin/add_banner' %}active{% endif %}">🖼️ Thêm banner</a>
+            <a href="/" class="store-link">🌐 Xem Cửa hàng</a>
+            <a href="/logout" class="logout-link">🚪 Đăng xuất</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
+'''
+
+
+
 
 
 @app.route('/')
@@ -330,7 +603,12 @@ def index():
         <div class="product-card">
             <img src="{{ p['image_url'] }}" alt="{{ p['name'] }}">
             <h3>{{ p['name'] }}</h3>
-            <div class="product-price">{{ "{:,.0f}".format(p['price']) }} VNĐ</div>
+            <div class="product-price">
+                {% if p['origin_price'] and p['origin_price'] > p['price'] %}
+                    <span style="text-decoration: line-through; color: #777; font-size: 0.9rem; font-weight: normal; margin-right: 8px;">{{ "{:,.0f}".format(p['origin_price']) }}đ</span>
+                {% endif %}
+                <span>{{ "{:,.0f}".format(p['price']) }} VNĐ</span>
+            </div>
             <form action="/add_to_cart/{{ p['product_id'] }}" method="POST">
                 <button type="submit" class="btn-add">Thêm vào giỏ hàng</button>
             </form>
@@ -428,7 +706,8 @@ def init_db():
             image_url TEXT,
             category TEXT DEFAULT 'khac',
             is_sale INTEGER DEFAULT 0,
-            is_new INTEGER DEFAULT 0 
+            is_new INTEGER DEFAULT 0,
+            origin_price REAL
         )
     ''')
 
@@ -524,6 +803,10 @@ def init_db():
         pass
     try:
         cursor.execute("ALTER TABLE products ADD COLUMN is_new INTEGER DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
+    try:
+        cursor.execute("ALTER TABLE products ADD COLUMN origin_price REAL")
     except sqlite3.OperationalError:
         pass
 
@@ -736,7 +1019,7 @@ def admin():
     chart_data_time = [float(row['total_minutes']) for row in time_tracker]
     chart_data_visits = [int(row['visits']) for row in time_tracker]
 
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', get_admin_html()),
+    return render_template_string(ADMIN_HTML_BASE.replace('{% block content %}{% endblock %}', get_admin_html()),
                                   products=products, users=users, selected_user_id=selected_user_id,
                                   selected_username=selected_username,
                                   time_filter=time_filter, active_orders=active_orders, history_orders=history_orders,
@@ -755,6 +1038,10 @@ def build_consulting_user_rows(conn, limit=20):
     rows = []
 
     for user in users:
+        has_order = conn.execute('SELECT 1 FROM orders WHERE user_id = ? LIMIT 1', (user['id'],)).fetchone()
+        if has_order:
+            continue
+
         top_behavior = conn.execute('''
             SELECT target_id, SUM(duration) as total_seconds
             FROM behaviors
@@ -768,13 +1055,12 @@ def build_consulting_user_rows(conn, limit=20):
             LIMIT 1
         ''', (user['id'],)).fetchone()
 
-        has_order = conn.execute('SELECT 1 FROM orders WHERE user_id = ? LIMIT 1', (user['id'],)).fetchone()
         total_seconds = int(top_behavior['total_seconds'] or 0) if top_behavior else 0
         rows.append({
             'user': user['username'],
             'top_category': category_label(top_behavior['target_id']) if top_behavior else 'Chưa có tương tác',
             'total_minutes': round(total_seconds / 60.0, 1),
-            'status_note': 'Đã đặt hàng - bỏ qua' if has_order else 'Chưa đặt hàng - cần tư vấn'
+            'status_note': 'Chưa đặt hàng - cần tư vấn'
         })
 
         if len(rows) >= limit:
@@ -989,7 +1275,7 @@ def get_admin_html():
         <div class="dashboard-row" style="grid-template-columns: 1fr;">
             <div class="admin-card" style="border-left: 5px solid #007bff;">
                 <h3>🚚 Đơn Hàng Đang Xử Lý & Giao Hàng</h3>
-                <table class="admin-table">
+                <table class="admin-table active-orders-table">
                     <thead><tr><th>Mã Đơn</th><th>Khách Hàng</th><th>Yêu cầu</th><th>Trạng Thái</th></tr></thead>
                     <tbody>
                         {% for o in active_orders %}
@@ -1004,14 +1290,12 @@ def get_admin_html():
                                 {% endif %}
                             </td>
                             <td style="width: 200px;">
-                                <form action="/admin/update_order/{{ o['id'] }}" method="POST">
-                                    <select name="status" onchange="this.form.submit()" style="padding: 4px; font-weight: bold; width:100%;">
-                                        <option value="Đang xử lý" {% if o['status'] == 'Đang xử lý' %}selected{% endif %}>⏳ Đang xử lý</option>
-                                        <option value="Đang giao" {% if o['status'] == 'Đang giao' %}selected{% endif %}>🚚 Đang giao</option>
-                                        <option value="Đã hoàn thành">✅ Đã hoàn thành</option>
-                                        <option value="Đã hủy">❌ Đã hủy</option>
-                                    </select>
-                                </form>
+                                <select name="status" onchange="updateOrderStatus(this, {{ o['id'] }})" style="padding: 4px; font-weight: bold; width:100%;">
+                                    <option value="Đang xử lý" {% if o['status'] == 'Đang xử lý' %}selected{% endif %}>⏳ Đang xử lý</option>
+                                    <option value="Đang giao" {% if o['status'] == 'Đang giao' %}selected{% endif %}>🚚 Đang giao</option>
+                                    <option value="Đã hoàn thành" {% if o['status'] == 'Đã hoàn thành' %}selected{% endif %}>✅ Đã hoàn thành</option>
+                                    <option value="Đã hủy" {% if o['status'] == 'Đã hủy' %}selected{% endif %}>❌ Đã hủy</option>
+                                </select>
                             </td>
                         </tr>
                         {% else %}
@@ -1038,7 +1322,7 @@ def get_admin_html():
                         </span>
                     </div>
                 </div>
-                <table class="admin-table">
+                <table class="admin-table history-orders-table">
                     <thead><tr><th>Mã Đơn</th><th>Khách Hàng</th><th>Ngày đặt</th><th>Tổng tiền</th><th>Trạng Thái</th></tr></thead>
                     <tbody>
                         {% for o in history_orders %}
@@ -1048,14 +1332,12 @@ def get_admin_html():
                             <td>{{ o['created_at'].split()[0] }}</td>
                             <td style="color:#dc3545; font-weight:bold;">{{ "{:,.0f}".format(o['total_price']) }}đ</td>
                             <td style="width: 210px;">
-                                <form action="/admin/update_order/{{ o['id'] }}" method="POST">
-                                    <select name="status" onchange="this.form.submit()" style="padding: 4px; font-weight: bold; width:100%;">
-                                        <option value="Đang xử lý" {% if o['status'] == 'Đang xử lý' %}selected{% endif %}>⏳ Đang xử lý</option>
-                                        <option value="Đang giao" {% if o['status'] == 'Đang giao' %}selected{% endif %}>🚚 Đang giao</option>
-                                        <option value="Đã hoàn thành" {% if o['status'] == 'Đã hoàn thành' %}selected{% endif %}>✅ Đã hoàn thành</option>
-                                        <option value="Đã hủy" {% if o['status'] == 'Đã hủy' %}selected{% endif %}>❌ Đã hủy</option>
-                                    </select>
-                                </form>
+                                <select name="status" onchange="updateOrderStatus(this, {{ o['id'] }})" style="padding: 4px; font-weight: bold; width:100%;">
+                                    <option value="Đang xử lý" {% if o['status'] == 'Đang xử lý' %}selected{% endif %}>⏳ Đang xử lý</option>
+                                    <option value="Đang giao" {% if o['status'] == 'Đang giao' %}selected{% endif %}>🚚 Đang giao</option>
+                                    <option value="Đã hoàn thành" {% if o['status'] == 'Đã hoàn thành' %}selected{% endif %}>✅ Đã hoàn thành</option>
+                                    <option value="Đã hủy" {% if o['status'] == 'Đã hủy' %}selected{% endif %}>❌ Đã hủy</option>
+                                </select>
                             </td>
                         </tr>
                         {% else %}
@@ -1147,6 +1429,96 @@ def get_admin_html():
             ctx.font = "14px Arial"; ctx.fillStyle = "#999"; ctx.textAlign = "center";
             ctx.fillText("Chưa có dữ liệu thời gian", 150, 120);
         }
+
+        // AJAX update order status
+        function updateOrderStatus(selectElement, orderId) {
+            const newStatus = selectElement.value;
+            const formData = new FormData();
+            formData.append('status', newStatus);
+
+            selectElement.disabled = true;
+
+            fetch(`/admin/update_order/${orderId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    showToast('Cập nhật trạng thái thành công!', 'success');
+                    
+                    const row = selectElement.closest('tr');
+                    const table = selectElement.closest('table');
+                    
+                    if (table) {
+                        if (table.classList.contains('active-orders-table')) {
+                            if (newStatus === 'Đã hoàn thành' || newStatus === 'Đã hủy') {
+                                row.style.transition = 'opacity 0.4s';
+                                row.style.opacity = 0;
+                                setTimeout(() => row.remove(), 400);
+                            }
+                        } else if (table.classList.contains('history-orders-table')) {
+                            if (newStatus === 'Đang xử lý' || newStatus === 'Đang giao') {
+                                row.style.transition = 'opacity 0.4s';
+                                row.style.opacity = 0;
+                                setTimeout(() => row.remove(), 400);
+                            }
+                        }
+                    }
+                } else {
+                    response.json().then(data => {
+                        showToast(data.message || 'Lỗi khi cập nhật trạng thái!', 'error');
+                    }).catch(() => {
+                        showToast('Lỗi khi cập nhật trạng thái!', 'error');
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Lỗi kết nối mạng!', 'error');
+            })
+            .finally(() => {
+                selectElement.disabled = false;
+            });
+        }
+
+        // Toast notifications
+        function showToast(message, type = 'success') {
+            let toastContainer = document.getElementById('toast-container');
+            if (!toastContainer) {
+                toastContainer = document.createElement('div');
+                toastContainer.id = 'toast-container';
+                toastContainer.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 10000;';
+                document.body.appendChild(toastContainer);
+            }
+            
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                background: ${type === 'success' ? '#28a745' : '#dc3545'};
+                color: white;
+                padding: 12px 25px;
+                margin-bottom: 10px;
+                border-radius: 4px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                font-weight: bold;
+                opacity: 0;
+                transition: opacity 0.3s ease, transform 0.3s ease;
+                transform: translateY(-20px);
+                font-family: Arial, sans-serif;
+            `;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = 1;
+                toast.style.transform = 'translateY(0)';
+            }, 10);
+            
+            setTimeout(() => {
+                toast.style.opacity = 0;
+                toast.style.transform = 'translateY(-20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
     </script>
     {% endblock %}
     '''
@@ -1167,6 +1539,8 @@ def login():
             session['username'] = user['username']
             session['role'] = user['role']
             flash('Đăng nhập thành công!')
+            if user['role'] == 'admin':
+                return redirect(url_for('admin'))
             return redirect(url_for('index'))
         else:
             flash('Sai tên đăng nhập hoặc mật khẩu!')
@@ -1226,6 +1600,8 @@ def admin_add_product():
     if request.method == 'POST':
         name = request.form['name']
         price = float(request.form['price'])
+        origin_price_raw = request.form.get('origin_price')
+        origin_price = float(origin_price_raw) if origin_price_raw else None
         category = request.form.get('category')
         is_sale = 1 if request.form.get('is_sale') == '1' else 0
         is_new = 1 if request.form.get('is_new') == '1' else 0
@@ -1242,8 +1618,8 @@ def admin_add_product():
             image_url = save_base64_upload(image_base64, 'prod', name)
             conn = get_db_connection()
             conn.execute(
-                'INSERT INTO products (name, price, image_url, category, is_sale, is_new) VALUES (?, ?, ?, ?, ?, ?)',
-                (name, price, image_url, category, is_sale, is_new))
+                'INSERT INTO products (name, price, image_url, category, is_sale, is_new, origin_price) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                (name, price, image_url, category, is_sale, is_new, origin_price))
             conn.commit()
             conn.close()
             flash('Đăng tải sản phẩm mới thành công!')
@@ -1267,6 +1643,7 @@ def admin_add_product():
         <form method="POST" action="/admin/add_product" id="productForm">
             <label>Tên sản phẩm:</label><input type="text" name="name" required placeholder="Ví dụ: iPhone 15 Pro Max">
             <label>Giá bán (VNĐ):</label><input type="number" name="price" required placeholder="Ví dụ: 29990000">
+            <label>Giá gốc trước khi giảm (Không bắt buộc):</label><input type="number" name="origin_price" placeholder="Ví dụ: 34990000">
             <label>Danh mục chính bắt buộc:</label>
             <select name="category" required><option value="" disabled selected>Chọn Điện thoại / Máy tính / Tai nghe</option><option value="dien-thoai">Điện thoại</option><option value="may-tinh">Máy tính</option><option value="tai-nghe">Tai nghe</option></select>
             <label>Nhãn phụ tùy chọn:</label>
@@ -1292,7 +1669,7 @@ def admin_add_product():
     </script>
     {% endblock %}
     '''
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', form_content), request=request)
+    return render_template_string(ADMIN_HTML_BASE.replace('{% block content %}{% endblock %}', form_content), request=request)
 
 
 @app.route('/admin/add_banner', methods=['GET', 'POST'])
@@ -1325,47 +1702,268 @@ def admin_add_banner():
     </script>
     {% endblock %}
     '''
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', form_content), request=request)
+    return render_template_string(ADMIN_HTML_BASE.replace('{% block content %}{% endblock %}', form_content), request=request)
 
 
 @app.route('/category/<string:cat_name>')
 def category_view(cat_name):
-    user_id = session.get('user_id')
-    if not user_id:
-        if 'guest_id' not in session:
-            session['guest_id'] = -random.randint(10000, 99999)
-        user_id = session['guest_id']
-    log_behavior(user_id, 'visit_category', cat_name)
-    conn = get_db_connection()
     if cat_name == 'sale':
-        products = conn.execute("SELECT * FROM products WHERE is_sale = 1 OR category = 'sale'").fetchall()
+        return redirect(url_for('products_view', filter='sale'))
     elif cat_name == 'san-pham-moi':
-        products = conn.execute("SELECT * FROM products WHERE is_new = 1 OR category = 'san-pham-moi'").fetchall()
+        return redirect(url_for('products_view', filter='new'))
     else:
-        products = conn.execute('SELECT * FROM products WHERE category = ?', (cat_name,)).fetchall()
+        return redirect(url_for('products_view', category=cat_name))
+
+
+@app.route('/products')
+def products_view():
+    user_id = session.get('user_id', 0)
+    category_param = request.args.get('category', '').strip()
+    filter_param = request.args.get('filter', '').strip()
+    search_query = request.args.get('q', '').strip()
+    sort_by = request.args.get('sort', '').strip()
+
+    # Log behavior if visiting a category
+    if category_param and category_param != 'all':
+        log_behavior(user_id, 'visit_category', category_param)
+    elif filter_param and filter_param != 'all':
+        log_behavior(user_id, 'visit_category', filter_param)
+    elif search_query:
+        log_behavior(user_id, 'search', search_query)
+
+    conn = get_db_connection()
+    
+    query = 'SELECT * FROM products WHERE 1=1'
+    params = []
+
+    if category_param and category_param != 'all':
+        query += ' AND category = ?'
+        params.append(category_param)
+
+    if filter_param == 'new':
+        query += ' AND (is_new = 1 OR category = "san-pham-moi")'
+    elif filter_param == 'sale':
+        query += ' AND (is_sale = 1 OR category = "sale")'
+
+    if search_query:
+        query += ' AND name LIKE ?'
+        params.append(f'%{search_query}%')
+
+    if sort_by == 'asc':
+        query += ' ORDER BY price ASC'
+    elif sort_by == 'desc':
+        query += ' ORDER BY price DESC'
+    else:
+        query += ' ORDER BY product_id DESC'
+
+    products = conn.execute(query, params).fetchall()
     conn.close()
-    cat_label = category_label(cat_name)
-    content = '''
+
+    plp_content = '''
     {% block content %}
-    <h2>Danh mục: {{ cat_label }}</h2>
-    <div class="product-grid">
-        {% for p in products %}
-        <div class="product-card">
-            <img src="{{ p['image_url'] }}" alt="{{ p['name'] }}">
-            <h3>{{ p['name'] }}</h3>
-            <div class="product-price">{{ "{:,.0f}".format(p['price']) }} VNĐ</div>
-            <form action="/add_to_cart/{{ p['product_id'] }}" method="POST">
-                <button type="submit" class="btn-add">Thêm vào giỏ</button>
-            </form>
-        </div>
-        {% else %}
-        <p>Chưa có sản phẩm nào.</p>
-        {% endfor %}
+    <style>
+        .plp-container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 2rem;
+            margin-top: 1.5rem;
+        }
+        .plp-sidebar {
+            background: #fff;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            align-self: start;
+        }
+        .filter-section {
+            margin-bottom: 2rem;
+        }
+        .filter-section h4 {
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+            color: #333;
+            font-size: 1rem;
+            border-bottom: 2px solid #f1f3f5;
+            padding-bottom: 0.5rem;
+        }
+        .filter-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .filter-list li {
+            margin-bottom: 0.5rem;
+        }
+        .filter-list a {
+            text-decoration: none;
+            color: #495057;
+            font-size: 0.9rem;
+            display: block;
+            padding: 0.4rem 0.6rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+        .filter-list a:hover {
+            background-color: #f8f9fa;
+            color: #007bff;
+        }
+        .filter-list a.active {
+            background-color: #e8f0fe;
+            color: #1a73e8;
+            font-weight: bold;
+        }
+        .plp-main {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .plp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 1rem;
+        }
+        .plp-header h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+        .active-filters {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .filter-tag {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .badge-container {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 10;
+        }
+        .badge {
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-new {
+            background-color: #28a745;
+        }
+        .badge-sale {
+            background-color: #dc3545;
+        }
+        .product-card {
+            position: relative;
+        }
+        .no-products {
+            text-align: center;
+            padding: 3rem;
+            background: #fff;
+            border-radius: 8px;
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+        @media (max-width: 768px) {
+            .plp-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <div class="plp-container">
+        <aside class="plp-sidebar">
+            <div class="filter-section">
+                <h4>Danh Mục</h4>
+                <ul class="filter-list">
+                    <li><a href="/products?category=all{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_cat == 'all' or not current_cat %}active{% endif %}">Tất cả</a></li>
+                    <li><a href="/products?category=dien-thoai{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_cat == 'dien-thoai' %}active{% endif %}">Điện thoại</a></li>
+                    <li><a href="/products?category=may-tinh{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_cat == 'may-tinh' %}active{% endif %}">Máy tính</a></li>
+                    <li><a href="/products?category=tai-nghe{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_cat == 'tai-nghe' %}active{% endif %}">Tai nghe</a></li>
+                </ul>
+            </div>
+            
+            <div class="filter-section">
+                <h4>Bộ Lọc</h4>
+                <ul class="filter-list">
+                    <li><a href="/products?filter=all{% if current_cat %}&category={{ current_cat }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_filter == 'all' or not current_filter %}active{% endif %}">Tất cả sản phẩm</a></li>
+                    <li><a href="/products?filter=new{% if current_cat %}&category={{ current_cat }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_filter == 'new' %}active{% endif %}">Mới (New)</a></li>
+                    <li><a href="/products?filter=sale{% if current_cat %}&category={{ current_cat }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if current_filter == 'sale' %}active{% endif %}">Đang Sale</a></li>
+                </ul>
+            </div>
+
+            <div class="filter-section">
+                <h4>Sắp xếp giá</h4>
+                <ul class="filter-list">
+                    <li><a href="/products?sort=default{% if current_cat %}&category={{ current_cat }}{% endif %}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if sort_by == 'default' or not sort_by %}active{% endif %}">Mặc định</a></li>
+                    <li><a href="/products?sort=asc{% if current_cat %}&category={{ current_cat }}{% endif %}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if sort_by == 'asc' %}active{% endif %}">Giá tăng dần 📈</a></li>
+                    <li><a href="/products?sort=desc{% if current_cat %}&category={{ current_cat }}{% endif %}{% if current_filter %}&filter={{ current_filter }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="{% if sort_by == 'desc' %}active{% endif %}">Giá giảm dần 📉</a></li>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="plp-main">
+            <div class="plp-header">
+                <h2>Danh sách sản phẩm ({{ products|length }})</h2>
+                <div class="active-filters">
+                    {% if current_cat and current_cat != 'all' %}
+                        <span class="filter-tag">Danh mục: {{ category_label(current_cat) }}</span>
+                    {% endif %}
+                    {% if current_filter and current_filter != 'all' %}
+                        <span class="filter-tag">Bộ lọc: {{ 'Sản phẩm mới' if current_filter == 'new' else 'Đang Sale' }}</span>
+                    {% endif %}
+                    {% if search_query %}
+                        <span class="filter-tag">Tìm kiếm: "{{ search_query }}"</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="product-grid">
+                {% for p in products %}
+                <div class="product-card">
+                    <div class="badge-container">
+                        {% if p['is_new'] %}<span class="badge badge-new">Mới</span>{% endif %}
+                        {% if p['is_sale'] %}<span class="badge badge-sale">Sale</span>{% endif %}
+                    </div>
+                    <img src="{{ p['image_url'] }}" alt="{{ p['name'] }}">
+                    <h3>{{ p['name'] }}</h3>
+                    <div class="product-price">
+                        {% if p['origin_price'] and p['origin_price'] > p['price'] %}
+                            <span style="text-decoration: line-through; color: #777; font-size: 0.9rem; font-weight: normal; margin-right: 8px;">{{ "{:,.0f}".format(p['origin_price']) }}đ</span>
+                        {% endif %}
+                        <span>{{ "{:,.0f}".format(p['price']) }} VNĐ</span>
+                    </div>
+                    <form action="/add_to_cart/{{ p['product_id'] }}" method="POST">
+                        <button type="submit" class="btn-add">Thêm vào giỏ hàng</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="no-products">
+                    <p>Không tìm thấy sản phẩm nào khớp với bộ lọc.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </main>
     </div>
+
     <script>
         (function() {
             let startTime = Date.now();
-            let catName = {{ cat_name | tojson }};
+            let catName = {{ (current_cat or current_filter or 'all') | tojson }};
             let sent = false;
 
             function sendTime() {
@@ -1406,8 +2004,9 @@ def category_view(cat_name):
     </script>
     {% endblock %}
     '''
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', content), products=products,
-                                  cat_name=cat_name, cat_label=cat_label, request=request)
+    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', plp_content),
+                                  products=products, current_cat=category_param, current_filter=filter_param,
+                                  search_query=search_query, sort_by=sort_by, category_label=category_label, request=request)
 
 
 @app.route('/log_category_active', methods=['POST'])
@@ -1454,6 +2053,8 @@ def edit_product(product_id):
     if request.method == 'POST':
         name = request.form['name'];
         price = float(request.form['price']);
+        origin_price_raw = request.form.get('origin_price')
+        origin_price = float(origin_price_raw) if origin_price_raw else None
         category = request.form.get('category');
         is_sale = 1 if request.form.get('is_sale') == '1' else 0;
         is_new = 1 if request.form.get('is_new') == '1' else 0
@@ -1461,8 +2062,8 @@ def edit_product(product_id):
             flash('Vui lòng chọn 1 danh mục chính: Điện thoại, Máy tính hoặc Tai nghe!')
             return redirect(request.url)
         conn.execute(
-            'UPDATE products SET name = ?, price = ?, category = ?, is_sale = ?, is_new = ? WHERE product_id = ?',
-            (name, price, category, is_sale, is_new, product_id));
+            'UPDATE products SET name = ?, price = ?, category = ?, is_sale = ?, is_new = ?, origin_price = ? WHERE product_id = ?',
+            (name, price, category, is_sale, is_new, origin_price, product_id));
         conn.commit();
         conn.close();
         flash('Cập nhật thông tin sản phẩm thành công!');
@@ -1470,9 +2071,9 @@ def edit_product(product_id):
     product = conn.execute('SELECT * FROM products WHERE product_id = ?', (product_id,)).fetchone();
     conn.close()
     edit_content = '''
-    {% block content %}<div class="form-container" style="max-width: 500px;"><h2 style="text-align: center;">Sửa Thông Tin Sản Phẩm</h2><form method="POST"><label>Tên sản phẩm:</label><input type="text" name="name" value="{{ p['name'] }}" required><label>Giá bán (VNĐ):</label><input type="number" name="price" value="{{ p['price'] }}" required><label>Danh mục chính bắt buộc:</label><select name="category" required style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd;"><option value="dien-thoai" {% if p['category'] == 'dien-thoai' %}selected{% endif %}>Điện thoại</option><option value="may-tinh" {% if p['category'] == 'may-tinh' %}selected{% endif %}>Máy tính</option><option value="tai-nghe" {% if p['category'] == 'tai-nghe' %}selected{% endif %}>Tai nghe</option></select><label>Nhãn phụ tùy chọn:</label><label style="font-weight:normal; display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" name="is_sale" value="1" {% if p['is_sale'] %}checked{% endif %} style="width:auto; margin:0;"> Sale</label><label style="font-weight:normal; display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" name="is_new" value="1" {% if p['is_new'] %}checked{% endif %} style="width:auto; margin:0;"> Sản phẩm mới</label><button type="submit" style="margin-top: 15px;">Lưu Thay Đổi</button><a href="/admin" style="display: block; text-align: center; margin-top: 15px; text-decoration: none; color: #555;">Hủy bỏ</a></form></div>{% endblock %}
+    {% block content %}<div class="form-container" style="max-width: 500px;"><h2 style="text-align: center;">Sửa Thông Tin Sản Phẩm</h2><form method="POST"><label>Tên sản phẩm:</label><input type="text" name="name" value="{{ p['name'] }}" required><label>Giá bán (VNĐ):</label><input type="number" name="price" value="{{ p['price'] }}" required><label>Giá gốc trước khi giảm (Không bắt buộc):</label><input type="number" name="origin_price" value="{{ p['origin_price'] or '' }}"><label>Danh mục chính bắt buộc:</label><select name="category" required style="width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd;"><option value="dien-thoai" {% if p['category'] == 'dien-thoai' %}selected{% endif %}>Điện thoại</option><option value="may-tinh" {% if p['category'] == 'may-tinh' %}selected{% endif %}>Máy tính</option><option value="tai-nghe" {% if p['category'] == 'tai-nghe' %}selected{% endif %}>Tai nghe</option></select><label>Nhãn phụ tùy chọn:</label><label style="font-weight:normal; display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" name="is_sale" value="1" {% if p['is_sale'] %}checked{% endif %} style="width:auto; margin:0;"> Sale</label><label style="font-weight:normal; display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" name="is_new" value="1" {% if p['is_new'] %}checked{% endif %} style="width:auto; margin:0;"> Sản phẩm mới</label><button type="submit" style="margin-top: 15px;">Lưu Thay Đổi</button><a href="/admin" style="display: block; text-align: center; margin-top: 15px; text-decoration: none; color: #555;">Hủy bỏ</a></form></div>{% endblock %}
     '''
-    return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', edit_content), p=product,
+    return render_template_string(ADMIN_HTML_BASE.replace('{% block content %}{% endblock %}', edit_content), p=product,
                                   request=request)
 
 
@@ -1495,7 +2096,43 @@ def register():
             conn.close();
             return redirect(url_for('login'))
         conn.close()
-    register_content = '''{% block content %}<div class="form-container"><h2 style="text-align: center;">Đăng Ký Tài Khoản</h2><form method="POST" action="/register"><input type="text" name="full_name" placeholder="Họ và tên của bạn" required><input type="text" name="phone" placeholder="Số điện thoại" required><input type="text" name="username" placeholder="Tên đăng nhập" required><input type="password" name="password" placeholder="Mật khẩu" required><button type="submit">Đăng ký ngay</button></form><p style="text-align:center; margin-top:20px; font-size: 14px;">Đã có tài khoản? <a href="/login" style="color: #007bff; text-decoration: none; font-weight: bold;">Đăng nhập</a></p></div>{% endblock %}'''
+    register_content = '''
+    {% block content %}
+    <style>
+        .register-box { 
+            background: #fff; padding: 30px; max-width: 400px; 
+            margin: 50px auto; border-radius: 8px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        .register-box input { 
+            width: 100%; padding: 12px; margin-bottom: 15px; 
+            border: 1px solid #ddd; border-radius: 4px; 
+            box-sizing: border-box; font-size: 14px; display: block;
+        }
+        .register-box button { 
+            width: 100%; padding: 12px; background: #28a745; 
+            color: white; border: none; font-size: 16px; 
+            font-weight: bold; border-radius: 4px; cursor: pointer; 
+            transition: background 0.2s;
+        }
+        .register-box button:hover { background: #218838; }
+    </style>
+
+    <div class="register-box">
+        <h2 style="text-align: center; margin-bottom: 20px;">📝 Đăng Ký Tài Khoản</h2>
+        <form method="POST" action="/register">
+            <input type="text" name="full_name" placeholder="Họ và tên của bạn" required>
+            <input type="text" name="phone" placeholder="Số điện thoại" required>
+            <input type="text" name="username" placeholder="Tên đăng nhập" required>
+            <input type="password" name="password" placeholder="Mật khẩu" required>
+            <button type="submit">Đăng ký ngay</button>
+        </form>
+        <p style="text-align: center; margin-top: 20px; font-size: 14px;">
+            Đã có tài khoản? <a href="/login" style="color: #007bff; text-decoration: none; font-weight: bold;">Đăng nhập</a>
+        </p>
+    </div>
+    {% endblock %}
+    '''
     return render_template_string(HTML_BASE.replace('{% block content %}{% endblock %}', register_content),
                                   request=request)
 
@@ -1758,7 +2395,7 @@ def cancel_order(order_id):
 
 @app.route('/admin/update_order/<int:order_id>', methods=['POST'])
 def update_order_status(order_id):
-    if session.get('role') != 'admin': return redirect(url_for('index'))
+    if session.get('role') != 'admin': return {"error": "Unauthorized"}, 403
 
     new_status = request.form.get('status')
     conn = get_db_connection()
@@ -1766,12 +2403,16 @@ def update_order_status(order_id):
     # Lấy thông tin đơn hàng và user
     order = conn.execute('SELECT * FROM orders WHERE id = ?', (order_id,)).fetchone()
 
+    success = False
     if apply_order_status_change(conn, order, new_status):
         conn.commit()
-    else:
-        flash('Trạng thái đơn hàng không hợp lệ!')
+        success = True
     conn.close()
-    return redirect(url_for('admin'))
+    
+    if success:
+        return {"success": True}
+    else:
+        return {"success": False, "message": "Trạng thái đơn hàng không hợp lệ!"}, 400
 
 
 @app.route('/admin/delete/<int:product_id>')
